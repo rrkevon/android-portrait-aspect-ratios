@@ -1,8 +1,8 @@
 package com.rozhaustech.orientationlab
 
 import android.Manifest
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Surface
 import android.view.WindowManager
@@ -45,7 +45,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -59,6 +58,8 @@ class MainActivity : ComponentActivity() {
             parseAspectExtra(),
             intent.getBooleanExtra(EXTRA_FORCE_RECORD_CROP, false),
         )
+        applyRequestedOrientation()
+        reportDisplayRotation()
         if (intent.getBooleanExtra(EXTRA_AUTO_RECORD, false)) {
             window.decorView.postDelayed({ scheduleAutoRecord() }, 900)
         }
@@ -69,12 +70,40 @@ class MainActivity : ComponentActivity() {
                     ui = ui,
                     onPreviewSurfaceCreated = { surface, w, h -> vm.onPreviewSurfaceCreated(surface, w, h) },
                     onPreviewSurfaceDestroyed = { surface -> vm.onPreviewSurfaceDestroyed(surface) },
-                    onOrientationMode = { vm /* orientation mode changes not yet wired to GLES */ },
+                    onOrientationMode = { mode -> onOrientationModeSelected(mode) },
                     onAspect = { ratio -> vm.onAspect(ratio) },
                     onToggleRecord = { vm.toggleRecording() },
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reportDisplayRotation()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyRequestedOrientation()
+        reportDisplayRotation()
+    }
+
+    private fun onOrientationModeSelected(mode: OrientationMode) {
+        if (mode == OrientationMode.LOCK_CURRENT) {
+            vm.captureLockFromDisplay(display?.rotation ?: Surface.ROTATION_0)
+        }
+        vm.onOrientationMode(mode)
+        applyRequestedOrientation()
+        reportDisplayRotation()
+    }
+
+    private fun applyRequestedOrientation() {
+        requestedOrientation = vm.activityOrientationRequest()
+    }
+
+    private fun reportDisplayRotation() {
+        vm.onDisplayRotation(display?.rotation ?: Surface.ROTATION_0)
     }
 
     override fun onDestroy() {

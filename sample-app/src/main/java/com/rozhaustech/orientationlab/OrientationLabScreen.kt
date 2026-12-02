@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -43,23 +45,11 @@ fun OrientationLabScreen(
     onToggleRecord: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (ui.guidePortrait19x6) {
-            Portrait19x6Band(
-                onPreviewSurfaceCreated = onPreviewSurfaceCreated,
-                onPreviewSurfaceDestroyed = onPreviewSurfaceDestroyed,
-            )
-        } else if (ui.guidePortraitLandscape16x9) {
-            Portrait16x9Band(
-                onPreviewSurfaceCreated = onPreviewSurfaceCreated,
-                onPreviewSurfaceDestroyed = onPreviewSurfaceDestroyed,
-            )
-        } else {
-            PortraitOtherBand(
-                aperture = ui.screenApertureAspect,
-                onPreviewSurfaceCreated = onPreviewSurfaceCreated,
-                onPreviewSurfaceDestroyed = onPreviewSurfaceDestroyed,
-            )
-        }
+        AspectPreviewBand(
+            aperture = ui.screenApertureAspect,
+            onPreviewSurfaceCreated = onPreviewSurfaceCreated,
+            onPreviewSurfaceDestroyed = onPreviewSurfaceDestroyed,
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -117,56 +107,25 @@ fun OrientationLabScreen(
     }
 }
 
+/**
+ * Centered aperture band with letterboxing. Wide targets use [fillMaxWidth];
+ * tall targets use [fillMaxHeight] so landscape UI keeps correct geometry.
+ */
 @Composable
-private fun BoxScope.Portrait16x9Band(
-    onPreviewSurfaceCreated: (Surface, Int, Int) -> Unit,
-    onPreviewSurfaceDestroyed: (Surface) -> Unit,
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(Portrait16x9.APERTURE)
-            .align(Alignment.Center)
-            .clip(RectangleShape),
-    ) {
-        SurfaceViewHost(
-            modifier = Modifier.fillMaxSize(),
-            onSurfaceCreated = onPreviewSurfaceCreated,
-            onSurfaceDestroyed = onPreviewSurfaceDestroyed,
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.Portrait19x6Band(
-    onPreviewSurfaceCreated: (Surface, Int, Int) -> Unit,
-    onPreviewSurfaceDestroyed: (Surface) -> Unit,
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(Portrait19x6.APERTURE)
-            .align(Alignment.Center)
-            .clip(RectangleShape),
-    ) {
-        SurfaceViewHost(
-            modifier = Modifier.fillMaxSize(),
-            onSurfaceCreated = onPreviewSurfaceCreated,
-            onSurfaceDestroyed = onPreviewSurfaceDestroyed,
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.PortraitOtherBand(
+private fun BoxScope.AspectPreviewBand(
     aperture: Float,
     onPreviewSurfaceCreated: (Surface, Int, Int) -> Unit,
     onPreviewSurfaceDestroyed: (Surface) -> Unit,
 ) {
+    val config = LocalConfiguration.current
+    val screenAspect = config.screenWidthDp.toFloat() / config.screenHeightDp.coerceAtLeast(1)
+    val bandModifier = if (aperture >= screenAspect) {
+        Modifier.fillMaxWidth().aspectRatio(aperture)
+    } else {
+        Modifier.fillMaxHeight().aspectRatio(aperture)
+    }
     Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(aperture)
+        bandModifier
             .align(Alignment.Center)
             .clip(RectangleShape),
     ) {

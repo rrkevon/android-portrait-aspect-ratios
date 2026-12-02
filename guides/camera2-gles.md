@@ -26,9 +26,11 @@ Camera2 (1920×1080 buffer)
 
 `SurfaceTexture.getTransformMatrix()` already includes sensor mounting. On Moto G 5G with portrait-locked activity:
 
-- `displayDegrees = 0`
-- `bakeRotationDegrees = globalRotation(0, sensorOrientation, backCamera = true)` → **0**
-- Do **not** add another 90° for “landscape intent” — that laid the picture on its side.
+- On **portrait-flat** (display rotation 0), Moto G 5G often needs **bake 0**.
+- With **landscape UI**, pass **`displayDegrees` from `Display.getRotation()`** and call `globalRotation(...)` whenever rotation changes.
+- Do **not** add an extra +90° on top of the correct bake — that laid the picture on its side.
+
+See [landscape-orientation.md](landscape-orientation.md).
 
 Apply bake with a matrix multiply on the ST matrix before the shader uses it.
 

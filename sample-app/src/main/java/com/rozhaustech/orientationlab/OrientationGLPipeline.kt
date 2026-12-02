@@ -88,7 +88,9 @@ class OrientationGLPipeline(
 
     // ---------- Rotation + crop ----------
     /** Rotation degrees (0/90/180/270) to bake into pixels via GLES. */
-    private var bakeRotationDegrees = 90
+    private var bakeRotationDegrees = 0
+    private var sensorOrientation = 90
+    @Volatile private var displayRotation = Surface.ROTATION_0
     /** True when rotation swaps axes (90/270). */
     private val axesSwapped get() = bakeRotationDegrees == 90 || bakeRotationDegrees == 270
 
@@ -151,17 +153,9 @@ class OrientationGLPipeline(
             } ?: ids[0]
 
             val characteristics = cameraManager!!.getCameraCharacteristics(cameraId)
-            val sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+            sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
             debugLog("Camera $cameraId sensorOrientation=$sensorOrientation")
-
-            // SurfaceTexture's matrix already accounts for the sensor mount.
-            // Extra bake is only whatever Blackmagic adds for a portrait display.
-            // (Adding another 90° turned the Moto G 5G picture on its side.)
-            val displayDegrees = 0
-            bakeRotationDegrees = LabBlackmagicOrientation.globalRotation(
-                displayDegrees, sensorOrientation, isBackCamera = true,
-            )
-            debugLog("bakeRotationDegrees=$bakeRotationDegrees sensorOrientation=$sensorOrientation")
+            updateBakeRotationLocked()
 
             // Camera input surface via SurfaceTexture (OES)
             oesTextureId = GlUtil.createExternalTextureId()
@@ -524,6 +518,34 @@ class OrientationGLPipeline(
         drawMode.set(mode)
         debugLog("drawMode=$mode")
     }
+
+    private fun displayRotationToDegrees(rotation: Int): Int = when (rotation) {
+        Surface.ROTATION_90 -> 90
+        Surface.ROTATION_180 -> 180
+        Surface.ROTATION_270 -> 270
+        else -> 0
+    }
+
+    private fun updateBakeRotationLocked() {
+        val displayDegrees = displayRotationToDegrees(displayRotation)
+        bakeRotationDegrees = LabBlackmagicOrientation.globalRotation(
+            displayDegrees,
+            sensorOrientation,
+            isBackCamera = true,
+        )
+        debugLog(
+            "displayRotation=$displayRotation bakeRotationDegrees=$bakeRotationDegrees " +
+                "sensorOrientation=$sensorOrientation",
+        )
+    }
+
+    /** Portrait vs landscape UI; updatable when the user turns the phone. */
+    fun setDisplayRotation(rotation: Int) {
+        displayRotation = rotation
+        glHandler.post { updateBakeRotationLocked() }
+    }
+
+    fun bakeRotationDegrees(): Int = bakeRotationDegrees
 
     /** Start or stop sending frames into the encoder. Call start only after MediaRecorder.start(). */
     fun setRecordingEnabled(enabled: Boolean) {

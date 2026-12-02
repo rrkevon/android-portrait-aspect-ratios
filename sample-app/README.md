@@ -1,6 +1,6 @@
 # Portrait aspect ratio lab (sample app)
 
-Runnable reference for the guides in the repo root. **Camera2 → GLES → SurfaceView preview + MediaRecorder**, portrait-locked UI, eight aspect chips.
+Runnable reference for the guides in the repo root. **Camera2 → GLES → SurfaceView preview + MediaRecorder**, portrait or landscape UI, eight aspect chips, adaptive preview band.
 
 ## Build
 

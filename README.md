@@ -1,6 +1,6 @@
-# Portrait aspect ratios on Android
+# Portrait & landscape aspect ratios on Android
 
-How to preview and record **landscape-shaped video** (16:9, 19:6, 2.39:1, 4:3, 1:1, 9:16, and more) while the phone stays **upright in portrait** and the activity is locked to portrait.
+How to preview and record custom aspect video (16:9, 19:6, 2.39:1, 4:3, 1:1, 9:16, and more) while the phone is held **upright in portrait** *or* **turned to landscape**, with **rotation metadata 0** and upright pixels in the file.
 
 This repo is a **field guide**, not a full app. It is based on a working **Camera2 → OpenGL ES → SurfaceView + MediaRecorder** pipeline tested on a **Moto G 5G** (Android 15, back camera sensor orientation 90°). A reference implementation lives in the [ProdAssist](https://github.com/rrkevon/prodassist) `orientation-lab` module (`side` branch).
 
@@ -14,8 +14,9 @@ This repo is a **field guide**, not a full app. It is based on a working **Camer
 
 | What users see | What you build |
 |----------------|----------------|
-| Phone held portrait, flat on a desk | `SCREEN_ORIENTATION_PORTRAIT`, display rotation **0** |
-| A wide or tall **strip** in the middle of the screen | Compose `fillMaxWidth().aspectRatio(W÷H)` centered in a black `Box` |
+| Phone held portrait, flat on a desk | `SENSOR_PORTRAIT` (or lock), display rotation **0** |
+| Phone held landscape naturally | `SENSOR_LANDSCAPE` + bake from `Display.getRotation()` |
+| A wide or tall **strip** in the middle of the screen | `fillMaxWidth` or `fillMaxHeight` + `aspectRatio(W÷H)` — see [landscape-orientation.md](guides/landscape-orientation.md) |
 | Saved video matches the strip (WYSIWYG) | Same GLES **cover-crop** draw to preview `Surface` and `MediaRecorder.surface` |
 | Person and room upright in the file | Bake rotation in GL; **`MediaRecorder.setOrientationHint(0)`** |
 
@@ -48,20 +49,9 @@ Full table and math: [encode-sizes.md](guides/encode-sizes.md).
 
 ## UI (Jetpack Compose)
 
-```kotlin
-Box(Modifier.fillMaxSize().background(Color.Black)) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(targetAspect) // e.g. 16f/9f or 19f/6f
-            .align(Alignment.Center),
-    ) {
-        SurfaceView(/* preview */)
-    }
-}
-```
+Center a letterboxed band in a black `Box`. In portrait, wide targets usually use `fillMaxWidth().aspectRatio(targetAspect)`. In landscape, tall targets (9:16, 4:3) may need `fillMaxHeight()` instead. The sample app uses screen width÷height to pick. See [landscape-orientation.md](guides/landscape-orientation.md).
 
-Do **not** use `fillMaxSize()` on the camera view in portrait — it stretches or zooms wrong.
+Do **not** use `fillMaxSize()` on the camera view — it stretches or zooms wrong.
 
 ## Critical do-nots (learned the hard way)
 

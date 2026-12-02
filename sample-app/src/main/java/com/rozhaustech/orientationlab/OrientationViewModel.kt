@@ -25,8 +25,8 @@ import java.util.Date
 import java.util.Locale
 
 data class LabUiState(
-    val orientationMode: OrientationMode = OrientationMode.LANDSCAPE,
-    val lockedOrientation: LockedScreenOrientation = LockedScreenOrientation.LANDSCAPE,
+    val orientationMode: OrientationMode = OrientationMode.PORTRAIT,
+    val lockedOrientation: LockedScreenOrientation = LockedScreenOrientation.PORTRAIT,
     val previewAspect: FrameGuideRatio = FrameGuideRatio.RATIO_16_9,
     val displayRotation: Int = android.view.Surface.ROTATION_0,
     val hudLine: String = "",
@@ -94,7 +94,6 @@ class OrientationViewModel(
         glPipeline.setDrawMode(shaped.drawMode)
         next = next.copy(
             screenApertureAspect = shaped.aperture,
-            previewCompensationDegrees = 90f,
             guidePortraitLandscape16x9 = shaped.drawMode == 0,
             guidePortrait19x6 = shaped.drawMode == 1,
         )
@@ -116,6 +115,45 @@ class OrientationViewModel(
             next.copy(hudLine = buildHud(next))
         }
     }
+
+    fun onOrientationMode(mode: OrientationMode) {
+        if (_state.value.recording) return
+        _state.update {
+            val next = it.copy(orientationMode = mode)
+            next.copy(hudLine = buildHud(next))
+        }
+    }
+
+    fun captureLockFromDisplay(displayRotation: Int) {
+        val locked = when (displayRotation) {
+            android.view.Surface.ROTATION_180 -> LockedScreenOrientation.PORTRAIT_REVERSED
+            android.view.Surface.ROTATION_270 -> LockedScreenOrientation.LANDSCAPE_REVERSED
+            android.view.Surface.ROTATION_90 -> LockedScreenOrientation.LANDSCAPE
+            else -> LockedScreenOrientation.PORTRAIT
+        }
+        _state.update {
+            val next = it.copy(
+                orientationMode = OrientationMode.LOCK_CURRENT,
+                lockedOrientation = locked,
+            )
+            next.copy(hudLine = buildHud(next))
+        }
+    }
+
+    fun onDisplayRotation(rotation: Int) {
+        glPipeline.setDisplayRotation(rotation)
+        val bake = glPipeline.bakeRotationDegrees()
+        _state.update {
+            val next = it.copy(
+                displayRotation = rotation,
+                previewCompensationDegrees = bake.toFloat(),
+            )
+            next.copy(hudLine = buildHud(next))
+        }
+    }
+
+    fun activityOrientationRequest(): Int =
+        _state.value.orientationMode.toActivityOrientation(_state.value.lockedOrientation)
 
     private data class AspectShape(val drawMode: Int, val aperture: Float, val width: Int, val height: Int)
 
