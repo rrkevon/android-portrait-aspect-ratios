@@ -3,3 +3,10 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+.gradle/
+**/build/
+local.properties
+*.jks
+keystore.properties
+*.apk
+*.aab

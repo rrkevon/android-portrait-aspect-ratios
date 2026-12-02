@@ -80,9 +80,19 @@ Details: [common-failures.md](guides/common-failures.md).
 3. **WYSIWYG**: preview strip edges match exported MP4 edges.
 4. **Switching aspects**: swapping `SurfaceView` on aspect change must **ignore stale `surfaceDestroyed`** callbacks (compare `Surface` identity).
 
-## Reference code
+## Sample app (source)
 
-ProdAssist **orientation-lab** (`com.rozhaustech.prodassist.lab`):
+This repository includes a **standalone Gradle project** you can open in Android Studio:
+
+```bash
+git clone https://github.com/rrkevon/android-portrait-aspect-ratios.git
+cd android-portrait-aspect-ratios
+./gradlew :sample-app:assembleDebug
+```
+
+Module: [`sample-app/`](sample-app/) — same implementation as ProdAssist **orientation-lab**, packaged for public use (`applicationId` `com.rozhaustech.portraitaspectratios.lab`). See [sample-app/README.md](sample-app/README.md).
+
+ProdAssist copy (`com.rozhaustech.prodassist.lab` on branch `side`):
 
 - `Portrait16x9.kt` / `Portrait16x9Program.kt` — frozen 16:9 path  
 - `Portrait19x6.kt` / `Portrait19x6Program.kt` — frozen 19:6 path  
